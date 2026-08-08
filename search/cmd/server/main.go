@@ -17,21 +17,9 @@ type SearchRequest struct {
 	Query string `json:"query"`
 }
 
-func main() {
-	if len(os.Args) > 1 {
-		indexPath = os.Args[1]
-		log.Printf("Using %s as index path\n", indexPath)
-	}
-
-	// Open the Bleve index
-	index, err := bleve.Open(indexPath)
-	if err != nil {
-		log.Fatal(err)
-	}
-	defer index.Close()
-
-	// Create a handler for search requests
-	http.HandleFunc("/search", func(w http.ResponseWriter, r *http.Request) {
+// searchHandler answers POST /search against the given index.
+func searchHandler(index bleve.Index) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
 		if r.Method != http.MethodPost {
 			http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
 			return
@@ -58,7 +46,24 @@ func main() {
 			http.Error(w, "Failed to encode response", http.StatusInternalServerError)
 			return
 		}
-	})
+	}
+}
+
+func main() {
+	if len(os.Args) > 1 {
+		indexPath = os.Args[1]
+		log.Printf("Using %s as index path\n", indexPath)
+	}
+
+	// Open the Bleve index
+	index, err := bleve.Open(indexPath)
+	if err != nil {
+		log.Fatal(err)
+	}
+	defer index.Close()
+
+	// Create a handler for search requests
+	http.HandleFunc("/search", searchHandler(index))
 
 	// Start the server
 	addr := fmt.Sprintf("0.0.0.0:%d", port)

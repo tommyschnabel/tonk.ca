@@ -13,6 +13,14 @@ const (
 	staticDir = "../static/"
 )
 
+// targetNameFor maps an OCR text file back to the PDF it was produced from,
+// relative to the static directory: that relative path is the document ID the
+// search results hand back to the browser.
+func targetNameFor(ocrPath string) string {
+	name := strings.Split(ocrPath, "_OCR")[0] + ".pdf"
+	return strings.Split(name, staticDir)[1]
+}
+
 func main() {
 	if len(os.Args) < 2 {
 		fmt.Printf("Usage: %s <file_list>\n", os.Args[0])
@@ -42,8 +50,7 @@ func main() {
 			panic(fmt.Sprintf("error reading file %s: %v", f, err))
 		}
 
-		targetName := strings.Split(f, "_OCR")[0] + ".pdf"
-		targetName = strings.Split(targetName, staticDir)[1]
+		targetName := targetNameFor(f)
 		_ = index.Delete(targetName)
 		index.Index(targetName, string(bytes))
 

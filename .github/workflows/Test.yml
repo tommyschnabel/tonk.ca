@@ -1,0 +1,28 @@
+name: Tests
+
+# Runs on every push and PR, including Renovate's, so a bleve upgrade that
+# breaks the search server fails here rather than at deploy time.
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  search:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-go@v6
+        with:
+          go-version-file: search/go.mod
+          cache-dependency-path: search/go.sum
+
+      - name: go vet
+        working-directory: search
+        run: go vet ./...
+
+      - name: go test
+        working-directory: search
+        run: go test -race ./...
